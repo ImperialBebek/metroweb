@@ -258,6 +258,7 @@ Build with the metroweb components, which carry the phone's metrics, states, mot
 - A **text box** is filled at rest and turns to the edit background with an accent border while focused.
 - The **app bar** holds up to four round icon buttons and an ellipsis at the bottom of the page. The labels and the menu appear when it expands. Forms and pickers put save or done, and cancel, there.
 - A **message box** drops from the top over a scrim, with a caption, an optional message and one or two buttons. The confirm button repeats the caption's verb ("delete"), not "ok".
+- On a feathered stack, open a full-page `data-sheet` with `navigate(route, { sheet: true })`. It slides over the previous page and slides down on Back.
 - Back closes things: popups, pickers and the expanded app bar first, then the page.
 
 ## Do's and Don'ts

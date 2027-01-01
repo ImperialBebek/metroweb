@@ -82,7 +82,7 @@ The recreation plays 8.1. `setNativeMotionVersion('8.0')` (the "native motion" s
 | Start, coming back | −80° → 0° over 250 ms, `Log` 10 | −50° → 0° over 300 ms, `Log` 150, 48 px right of the left edge and 100 px behind |
 | Continuum | Translate only (Estimated) | Drops, turns about X and scales (`ContinuumActive*`) |
 
-The native turnstile's angles and curves, the camera, the tapped item's extra delay and Start's stagger are the same in both. The 8.1 values are **Decoded (8.1)**, except that reading the hinge's Z as px behind the screen is a Candidate (see [Camera](#camera)). The Toolkit turnstile and the hub intro don't change.
+The native turnstile's angles and curves, the camera, the tapped row's extra delay and Start's grid stagger are the same in both. Start uses a fixed delay for the selected item in 8.1. The 8.1 values are **Decoded (8.1)**, except that reading the hinge's Z as px behind the screen is a Candidate (see [Camera](#camera)). The Toolkit turnstile and the hub intro don't change.
 
 ## Turnstile feather
 
@@ -122,6 +122,12 @@ Messaging's conversation doesn't turn when you go back. Its content drops and fa
 | Fade | 40 ms, starting 110 ms in | Fitted |
 
 Going into a conversation, the thread list feathers out and the thread's name carries over to the conversation's title by [continuum](#continuum). `MessagingUI.dll` (8.1) wires this: `CONVERSATIONLISTPAGE.UIX` sets `ContinuumEnabled` on the thread list, and `CHATCARDHEADER.UIX` builds the conversation's `RecipientName` header as a `ContinuumLabel`. **Decoded (8.1)**; which element plays which `Continuum*` phase is decided in native code, so that part is a reading.
+
+### People and linked conversations
+
+The 8.1 WVGA emulator shows People swinging in as a panorama, with the app bar rising independently. The recreation uses the existing hub intro and retains its sample sections. On a contact tap the surrounding hub fades over 140 ms and the name drops via continuum. Without a name the fade lasts 150 ms. The card appears facing forward after a 150 ms gap. Its title comes down 40 px over 250 ms with `EXPO_OUT_5`. Back drops the entire profile including its title using the content drop above. The hub fades in over 180 ms as the name returns. Back at the hub root turns it as a whole. These choices are **Estimated** from 8.1 WVGA recordings.
+
+A conversation opened by number from a contact card turns back as a page. The drop and title continuum above apply to conversations opened from the Messaging thread list. **Estimated** from the 8.1 contact route and **Fitted** for the thread list drop.
 
 ## Continuum
 
@@ -174,11 +180,11 @@ Start uses its own hinge, timings (`START_TURNSTILE_81` by default, `START_TURNS
 | Returning turn | `TileNavigateTo` / `ApplicationNavigateTo` (`NavigateToBackTile`, `NavigateToBack`) | −80° → 0° over 250 ms, `EXPO_OUT_2` (`Log` weight 10) | −50° → 0° over 300 ms, `EXPO_OUT_5` (`Log` 150), at `(0.1, 0, 100)`: 48 px right of the left edge, 100 px behind | Decoded (`STYLES.UIX`) |
 | Delay across the screen's height | `TileFeatherDelay_Y` / `ApplicationFeatherDelay_Y` | up to 145 ms (`0.025 s` / `0.02 s` per band in `STYLES.UIX`) | same | Decoded and Fitted on 8.1 footage |
 | Delay across its width | `TileFeatherDelay_GridX` | up to 120 ms (`0.025 s` per grid column in `STYLES.UIX`) | same | Decoded and Fitted on 8.1 footage |
-| Extra delay for the tapped item | `TileClickedNavigateAway` / `ApplicationClickedNavigateAway` | 150 ms after the last other item (350 ms total delay in `STYLES.UIX`) | same | Decoded and Fitted on 8.1 footage |
+| Extra delay for the tapped item | `TileClickedNavigateAway` / `ApplicationClickedNavigateAway` | 150 ms after the last other item (Estimated) | 350 ms from launch, independent of scroll and layout | Decoded (8.1), consistent with WVGA Phone and Messaging launches |
 
 8.0's turns carry no `CenterPointPercent` of their own, so tiles turn around `TileCenterPointPercent`: 144 px to the left of the screen (`-30%` of 480 px), so even tiles in the leftmost column (`x = 24 px`) sit 168 px from the hinge, and as they swing toward the viewer (`0° → -50°`) or return (`-80° → 0°`) through the screen-centred `perspective(1000px)` camera, they sweep horizontally across the left edge and expand in height (`Z > 0`).
 
-8.1 gives every turn its own `CenterPointPercent`. The recreation reads it as overriding `TileCenterPointPercent` (which 8.1 still sets on each tile), as `EnterRearrangeClick`'s `(0.5, 0.5, 0)` must for a tile to grow about its own centre when you press and hold it (Candidate). 8.1 also moves `ApplicationCenterPointPercent` to `Vec3(-0.1, 0, 65)`. Its `NavigateToForward` (−80° → 0° over 300 ms at `(-0.1, 0, 100)`) and `NavigateAwayBack` (0° → 80° over 128 ms at `(0.1, 0, 100)`) are in `START_TURNSTILE_81` too, though Start plays only the launch and the return. The app list's return, `NavigateToBack`, fades in from 30 to 150 ms; the recreation shows each item at once, as for tiles (`NavigateToBackTile`, shown at 10 ms). The headers' own variants (`NavigateToBackHeader` at `(0.1, 0, 180)`) aren't built.
+8.1 gives every turn its own `CenterPointPercent`. The recreation reads it as overriding `TileCenterPointPercent` (which 8.1 still sets on each tile), as `EnterRearrangeClick`'s `(0.5, 0.5, 0)` must for a tile to grow about its own centre when you press and hold it (Candidate). 8.1 also moves `ApplicationCenterPointPercent` to `Vec3(-0.1, 0, 65)`. Its `NavigateToForward` (−80° → 0° over 300 ms at `(-0.1, 0, 100)`) and `NavigateAwayBack` (0° → 80° over 128 ms at `(0.1, 0, 100)`) are in `START_TURNSTILE_81` too, though Start plays only the launch and the return. On return each tile appears at 10 ms (`NavigateToBackTile`). App list rows fade from 30 to 150 ms (`NavigateToBack`, linear interpolation Estimated). Both use a clock independent of rotation (Decoded 8.1). When returning to tiles, the adjacent app list swings briefly into view behind them (Estimated from WVGA capture). The headers' own variants (`NavigateToBackHeader` at `(0.1, 0, 180)`) aren't built.
 
 For tiles the delay is `(1 − y/height) × 145 + (1 − x/480) × 120`; for the app list it is `(1 − y/height) × 145`.
 
@@ -200,7 +206,20 @@ A panorama hub opens differently from a page. The whole page swings in from edge
 
 Fitted to the WP8 Games hub (YouTube `38SziMGTUiw`) and the WP8.1 Office hub. Fit results are in [`docs/evidence/fits`](../evidence/fits); which clip the stored samples came from is an [open question](14-evidence.md#open-questions). **Provisional**: the recreation trails the WP8 footage by one or two frames between 200 and 500 ms (see the side by side, `hub-intro-compare.jpg`, in the private evidence). Nothing is clipped during the swing, so the layers and the wrapped-around last section show on the tilted plane, as on the phone.
 
-A page opts in by marking layers with `data-intro="<offset px>"`. `Panorama` does this for you.
+A page opts in by marking layers with `data-intro="<offset px>"` or `data-intro="content"` for the fitted 1240 px section offset. `Panorama` does this for you.
+
+### Placeholder apps
+
+These choices are **Estimated** from 8.1 WVGA emulator recordings. Placeholder screens keep their message and use the existing motion timings above. Back turns the page toward the right and Start turns it toward the left. The entrance and exit can use different transitions.
+
+| App | Opening | Closing |
+|---|---|---|
+| Games | Hub swing with one content layer | Whole page |
+| Office | Hub swing with one content layer | Staggered rows |
+| Data Sense, Maps, Wallet | Whole page | Whole page |
+| Internet Explorer, Store | Whole page | Whole page, provisional because setup or connection prompts obscured the normal page |
+
+Outlook now opens a local inbox. Its staggered rows on entry and exit are **Estimated** from the account chooser that the 8.1 mail tile actually opened. The sender name uses the existing continuum transition into the reader. The emulator did not show a configured mailbox.
 
 ## Tilt
 
@@ -225,11 +244,12 @@ A press at the centre sinks the item 25 px straight back; a press at a corner ti
 |---|---|---|---|
 | Full-screen popups and pickers (`SwivelTransition` FullScreenIn/Out) | `rotateX` −45° → 0° in, 0° → 45° out, `perspective(1000px)`, origin centre | 350 ms `EXPO_OUT_6` / 250 ms `EXPO_IN_6` | Toolkit |
 | Message boxes | Swivel as above, origin top centre; scrim fades | Swivel; scrim 200 ms in, 250 ms out (`scrimFade`) | Estimated |
-| Phone keypad sheet (`[data-sheet]`) | Slides up from the bottom | 400 ms in, 270 ms out, `EXPO_OUT_6` | Estimated |
+| Phone keypad sheet (`[data-sheet]`) | Slides over stationary history | 400 ms up with `EXPO_OUT_5`, 300 ms down with `EXPO_IN_5` | Fitted to 8.1 WVGA |
+| App bar during 8.1 feathered navigation | Moves by its collapsed height, separately from rows | 170 ms up with `EXPO_OUT_5`, 130 ms down with `EXPO_OUT_2` | Fitted to WVGA Phone and Messaging, reuse elsewhere Estimated |
 | Pivot swipe | Items and headers snap | 300 ms `EXPO_OUT_6` | Estimated |
 | Pivot content cascade | Each row after the first starts 32 px further along | with the snap | Estimated from 8.1 footage |
 | Pivot header opacity | Unselected ↔ selected | 200 ms linear | Estimated; 8.1 WinRT snaps instead (see below) |
-| Panorama snap | Sections settle on a section | 450 ms `EXPO_OUT_6`; title and background glide 600 ms | Estimated |
+| Panorama snap | Sections and background settle together. The title can finish later when crossing the wrap | 450 ms `EXPO_OUT_6`, 850 ms for a full title wrap | Estimated from 8.1 WVGA People |
 | Start ↔ app list | Pane slides | 350 ms `EXPO_OUT_6` | Estimated |
 | App bar | Expands up / collapses | 250 ms `EXPO_OUT_6` / 200 ms `EXPO_IN_6` | Estimated |
 | Volume band | Drops in / slides out | 300 ms `EXPO_OUT_6` / 200 ms `EXPO_IN_6`; hides 3 s after the last touch | Estimated |

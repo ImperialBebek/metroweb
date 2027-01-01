@@ -52,6 +52,7 @@ All sizes are logical px. All are **Estimated** unless noted.
 | App or action | Phosphor icon |
 |---|---|
 | phone, people, messaging, Outlook | `phone`, `users`, `chat`, `envelope-simple` |
+| Outlook actions (Estimated) | `folder`, `flag-regular`, `flag`, `arrow-bend-up-left`, `arrow-u-up-left`. A flagged row shows the filled flag at 20 px. |
 | calendar, Internet Explorer, Store, photos | `calendar-blank`, `globe`, `shopping-bag`, `image` |
 | Music+Videos, Games, settings, camera, maps | `headphones`, `game-controller`, `gear`, `camera`, `map-trifold` |
 | alarms, calculator, Wallet, Office, OneNote, Data Sense | `alarm`, `calculator`, `wallet`, `file-text`, `notebook`, `chart-pie-slice` |

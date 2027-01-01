@@ -143,6 +143,8 @@ export function KeypadPage() {
   const size = shown.length > 16 ? 36 : shown.length > 12 ? 44 : 54
   return (
     <div className="phone-keypad" data-sheet ref={page}>
+      {/* metro-ignore lowercase: the emulator shows the carrier name in mixed case. */}
+      <div className="pivot-title">Fake GSM Network</div>
       <div className="phone-display">
         <div className="phone-display-text">
           <div className="phone-display-name">{match ? nameOf(match) : '\u00a0'}</div>

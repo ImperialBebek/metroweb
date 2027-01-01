@@ -1,16 +1,36 @@
 import {
+  EXPO_OUT_2,
+  EXPO_OUT_5,
   continuum,
   dropOut,
   featherDelay,
   hubSwing,
   nativePageTurn,
   panoramaIntro,
+  prefersReducedMotion,
   slideSheet,
   turnstileFeather,
   type TurnstileMode,
 } from './motion.ts'
+import { getNativeMotionVersion } from './nativeMotionVersion.ts'
+
+// Fitted to the WVGA Phone and Messaging bars, independent of the row turns.
+export function movePageBar(page: HTMLElement, outgoing: boolean, delay = 0): Animation[] {
+  const slot = page.querySelector<HTMLElement>('.appbar-slot')
+  if (!slot || getNativeMotionVersion() !== '8.1' || prefersReducedMotion()) return []
+  const up = { transform: 'translateY(0)' }
+  const down = { transform: 'translateY(100%)' }
+  return [slot.animate(outgoing ? [up, down] : [down, up], {
+    duration: outgoing ? 130 : 170,
+    delay,
+    easing: outgoing ? EXPO_OUT_2 : EXPO_OUT_5,
+    fill: 'both',
+  })]
+}
 
 const SCREEN_WIDTH = 480
+// Panorama content layer, fitted to the Games hub intro.
+const CONTENT_INTRO_OFFSET = 1240
 const SOURCE_EXTRA_DELAY = 140
 const FADE_MS = 140
 let hubIntroCount = 0
@@ -74,8 +94,9 @@ export function featherPage(
   page: HTMLElement,
   frame: HTMLElement,
   mode: TurnstileMode,
-  { source, label, continuumTarget }: FeatherOptions = {},
+  options: FeatherOptions = {},
 ): Animation[] {
+  const { source, label, continuumTarget } = options
   page.getAnimations({ subtree: true }).forEach((a) => a.cancel())
   const outgoing = mode.endsWith('Out')
 
@@ -91,14 +112,65 @@ export function featherPage(
     // edge and the wrapped-around last section all show on the tilted plane.
     const token = String(++hubIntroCount)
     page.dataset.hubIntro = token
-    const animations = [...hubSwing(page, frame), ...[...intro].map((el) => panoramaIntro(el, Number(el.dataset.intro)))]
+    const hub = page.querySelector<HTMLElement>('[data-native-leave] > .pano')
+    const animations = [
+      ...hubSwing(hub ?? page, hub?.parentElement ?? frame),
+      ...[...intro].map((el) => {
+        const offset = el.dataset.intro === 'content' ? CONTENT_INTRO_OFFSET : Number(el.dataset.intro)
+        return panoramaIntro(el, offset)
+      }),
+      ...(hub ? movePageBar(page, false) : []),
+    ]
     Promise.all(animations.map((a) => a.finished.catch(() => {}))).then(() => {
       if (page.dataset.hubIntro === token) delete page.dataset.hubIntro
     })
     return animations
   }
 
+  // A hub entrance can still be followed by a single native turn on exit.
+  if (page.querySelector('[data-page-turn]')) return nativePageTurn(page, frame, mode)
+
   const title = continuumTarget ? page.querySelector<HTMLElement>('[data-continuum-target]') : null
+
+  if (getNativeMotionVersion() === '8.1') {
+    // The People hub fades around the chosen name. Only leaving the app
+    // turns the entire hub. navigate() supplies a source even if it is null.
+    const hub = page.querySelector<HTMLElement>('[data-native-leave]')
+    if (hub && mode !== 'forwardIn') {
+      const bars = movePageBar(page, outgoing)
+      if (mode === 'backwardIn') {
+        const fade = hub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'both' })
+        return [fade, ...bars, ...(label?.isConnected ? [continuum(label, 'backwardShow')] : [])]
+      }
+      if (mode === 'forwardOut' && 'source' in options) {
+        if (label && hub.contains(label)) {
+          return [...fadeAround(label, hub, 0), continuum(label, 'forwardHide'), ...bars]
+        }
+        return [hub.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }), ...bars]
+      }
+      return [...nativePageTurn(page, frame, mode), ...bars]
+    }
+
+    // Estimated from the 8.1 contact card. Its title settles from above
+    // while the profile is already facing the viewer.
+    const card = page.querySelector<HTMLElement>('[data-card-motion]')
+    if (card && mode === 'forwardIn') {
+      const delay = 150
+      const gap = card.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay })
+      const name = card.querySelector<HTMLElement>('[data-continuum-target]')
+      const arrival = name?.animate([{ translate: '0 -40px', opacity: 0 }, { translate: '0 0', opacity: 1 }], {
+        delay, duration: 250, easing: EXPO_OUT_5, fill: 'both',
+      })
+      return [gap, ...(arrival ? [arrival] : []), ...movePageBar(page, false, delay)]
+    }
+    if (card && mode === 'backwardOut') {
+      const body = card.querySelector<HTMLElement>('.pivot') ?? card
+      return [...dropOut(body), ...movePageBar(page, true)]
+    }
+    if (mode === 'backwardOut' && page.querySelector('[data-turn-back]')) {
+      return [...nativePageTurn(page, frame, mode), ...movePageBar(page, true)]
+    }
+  }
 
   const drop = mode === 'backwardOut' ? page.querySelector<HTMLElement>('[data-drop-out]') : null
   if (drop) {
@@ -119,7 +191,7 @@ export function featherPage(
     return animations
   }
 
-  const animations: Animation[] = []
+  const animations = movePageBar(page, outgoing)
   if (title) {
     targets = targets.filter((t) => !t.el.contains(title) && !title.contains(t.el))
     animations.push(continuum(title, outgoing ? 'backwardHide' : 'forwardShow'))

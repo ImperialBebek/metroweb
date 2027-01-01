@@ -1,0 +1,132 @@
+/* Estimated mailbox layout on the phone's logical canvas. */
+.mail-main,
+.mail-results,
+.mail-compose {
+  flex: 1;
+  min-height: 0;
+}
+
+.mail-picker,
+.mail-results,
+.mail-compose {
+  overflow-y: auto;
+}
+
+.mail-picker {
+  height: 100%;
+}
+
+.mail-search,
+.mail-notice,
+.mail-picker,
+.mail-compose {
+  padding: var(--wp-margin) calc(2 * var(--wp-margin));
+}
+
+.mail-caption {
+  font: var(--size-extra-large)/1.2 var(--font-semilight);
+  margin-bottom: var(--wp-margin);
+}
+
+.mail-option {
+  display: block;
+  width: 100%;
+  padding: var(--wp-margin) 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: var(--size-large)/1.2 var(--font-semilight);
+}
+
+.mail-option span,
+.mail-notice {
+  display: block;
+  font: var(--size-normal)/1.3 var(--font-normal);
+  color: var(--wp-subtle);
+}
+
+.mail-to {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--wp-margin);
+}
+
+.mail-to button {
+  display: flex;
+  margin-bottom: calc(2 * var(--wp-margin));
+}
+
+.mail-time {
+  display: flex;
+  gap: var(--wp-margin);
+}
+
+.mail-time svg,
+.mail-notice div {
+  color: var(--wp-accent);
+}
+
+.msgbox:has(.mail-prompt) .msgbox-buttons {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.mail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--wp-margin);
+  width: 100%;
+  padding: 0 var(--wp-margin) calc(2 * var(--wp-margin));
+  text-align: left;
+}
+
+.mail-row span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-name,
+.mail-reader h1 {
+  font: var(--size-large)/1.2 var(--font-semilight);
+  color: var(--wp-foreground);
+}
+
+.mail-time,
+.mail-preview,
+.mail-reader header {
+  color: var(--wp-subtle);
+  font-size: var(--size-normal);
+}
+
+.mail-subject,
+.mail-preview {
+  grid-column: 1 / -1;
+}
+
+.mail-subject,
+.mail-reader {
+  font-size: var(--size-medium);
+}
+
+.mail-row[data-unread] .mail-subject,
+.mail-row[data-unread] .mail-time,
+.mail-reader .mail-name {
+  color: var(--wp-accent);
+}
+
+.mail-row[data-unread] .mail-subject {
+  font-family: var(--font-semibold);
+}
+
+.mail-reader {
+  flex: 1;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  padding: var(--wp-margin) calc(2 * var(--wp-margin));
+}
+
+.mail-reader h1 {
+  margin: calc(2 * var(--wp-margin)) 0;
+}

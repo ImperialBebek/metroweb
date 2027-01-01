@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
-import { AppBar, MessageBox, Paragraph, PH, SettingsPage, TextBox, useNavigation } from 'metroweb'
+import { AppBar, MessageBox, Paragraph, Pivot, formatShortDate, formatTimeOfDay, ph, TextBox, useNavigation } from 'metroweb'
 import { callsStore, clearCalls, markMissedSeen, missedCallCount, type Call } from '../../data/calls'
 import { contactForNumber, contactsStore, digits, type Contact } from '../../data/contacts'
-import { useStore } from '../../data/persist'
-import { ContactList } from '../people/ContactList'
+import { persistentStore, useStore } from '../../data/persist'
+import { ContactList, ContactRow } from '../people/ContactList'
 import { PEOPLE_GLYPHS } from '../people/glyphs'
 import { useTap } from '../people/useTap'
-import { nameOf, numberKind, route, whenLabel } from '../people/util'
+import { nameOf, numberKind, route } from '../people/util'
+import { voicemailStore } from './voicemail'
 import '../people/people.css'
 import './phone.css'
+
+const speedDialStore = persistentStore<string[]>('speed-dial', () => [])
 
 interface Entry {
   call: Call
@@ -36,12 +39,15 @@ function collapse(calls: Call[]): Entry[] {
 
 const DIRECTION_NAMES: Record<Call['kind'], string> = { incoming: 'Incoming', outgoing: 'Outgoing', missed: 'Missed' }
 
-function Direction({ kind }: { kind: Call['kind'] }) {
-  return (
-    <svg className="phone-direction" width="18" height="18" viewBox="0 0 256 256" role="img" aria-label={DIRECTION_NAMES[kind]}>
-      <path fill="currentColor" d={PH[kind === 'outgoing' ? 'arrow-up-right' : 'arrow-down-left']} />
-    </svg>
-  )
+// Estimated from the 8.1 WVGA history row. Older calls need a date to disambiguate weeks.
+function callTime(time: number) {
+  const date = new Date(time)
+  const cutoff = new Date()
+  cutoff.setHours(0, 0, 0, 0)
+  cutoff.setDate(cutoff.getDate() - 6)
+  const day = date < cutoff ? formatShortDate(date) : date.toLocaleDateString('en-US', { weekday: 'short' })
+  const clock = formatTimeOfDay(date.getHours(), date.getMinutes()).replace(/ ([AP])M$/, (_, period: string) => period.toLowerCase())
+  return day + ' ' + clock
 }
 
 function HistoryRow({ entry, contacts }: { entry: Entry; contacts: Contact[] }) {
@@ -49,7 +55,8 @@ function HistoryRow({ entry, contacts }: { entry: Entry; contacts: Contact[] }) 
   const { call, count } = entry
   const contact = contactForNumber(contacts, call.number)
   const title = contact ? nameOf(contact) : call.number
-  const detail = [numberKind(contact, call.number), call.kind === 'missed' ? 'missed' : '', whenLabel(call.time)]
+  const kind = numberKind(contact, call.number)
+  const detail = [DIRECTION_NAMES[call.kind], kind === 'mobile' ? 'Mobile' : kind === 'work' ? 'Work' : '', callTime(call.time)]
     .filter(Boolean)
     .join(', ')
   const main = useTap<HTMLButtonElement>(() => navigate(route('call', call.number)))
@@ -63,10 +70,7 @@ function HistoryRow({ entry, contacts }: { entry: Entry; contacts: Contact[] }) 
           {title}
           {count > 1 && <span className="phone-row-count"> ({count})</span>}
         </span>
-        <span className="phone-row-detail">
-          <Direction kind={call.kind} />
-          {detail}
-        </span>
+        <span className="phone-row-detail">{detail}</span>
       </button>
       <button
         type="button"
@@ -75,6 +79,7 @@ function HistoryRow({ entry, contacts }: { entry: Entry; contacts: Contact[] }) 
         aria-label={contact ? `View ${nameOf(contact)}` : `Save ${call.number}`}
       >
         <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden>
+          <circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" strokeWidth="3" />
           {contact ? PEOPLE_GLYPHS.person : PEOPLE_GLYPHS.addPerson}
         </svg>
       </button>
@@ -86,6 +91,8 @@ export function HistoryPage() {
   const calls = useStore(callsStore)
   const contacts = useStore(contactsStore)
   const { navigate } = useNavigation()
+  const [tab, setTab] = useState(0)
+  const voicemail = useStore(voicemailStore)
   const [confirming, setConfirming] = useState(false)
   // Opening the history is what clears the missed-call count on the Phone tile.
   const unseen = missedCallCount(calls) > 0
@@ -93,27 +100,58 @@ export function HistoryPage() {
     if (unseen) markMissedSeen()
   }, [unseen])
   const entries = collapse(calls)
+  const saved = useStore(speedDialStore)
+  const shortcuts = saved.flatMap((id) => contacts.filter((c) => c.id === id && (c.mobile || c.work)))
+  const history = entries.length ? (
+    <div className="phone-history">
+      {entries.map((entry) => (
+        <HistoryRow key={entry.call.id} entry={entry} contacts={contacts} />
+      ))}
+    </div>
+  ) : (
+    <Paragraph subtle>No calls yet. Tap keypad to make one.</Paragraph>
+  )
+  const speedDial = shortcuts.length ? (
+    shortcuts.map((contact) => (
+      <ContactRow
+        key={contact.id}
+        contact={contact}
+        detail={contact.mobile || contact.work}
+        onTap={() => navigate(route('call', contact.mobile || contact.work))}
+      />
+    ))
+  ) : (
+    <Paragraph subtle>Tap add to put a contact on speed dial.</Paragraph>
+  )
   return (
-    <div className="app-page phone-page">
-      <SettingsPage app="phone" title="history">
-        {entries.length === 0 ? (
-          <Paragraph subtle>No calls yet. Tap keypad to make one.</Paragraph>
-        ) : (
-          <div className="phone-history">
-            {entries.map((entry) => (
-              <HistoryRow key={entry.call.id} entry={entry} contacts={contacts} />
-            ))}
-          </div>
-        )}
-      </SettingsPage>
+    <div className="app-page phone-page phone-hub">
+      <Pivot
+        // metro-ignore lowercase: the 8.1 emulator displays the carrier name in mixed case.
+        title="Fake GSM Network"
+        selected={tab}
+        onSelectedChange={setTab}
+        items={[
+          { key: 'history', header: 'history', content: history },
+          { key: 'speed', header: 'speed dial', content: speedDial },
+        ]}
+      />
       <AppBar
-        buttons={[
-          { icon: 'keypad', label: 'keypad', onTap: () => navigate('keypad') },
+        buttons={tab === 1 ? [
+          { icon: 'add', label: 'add', onTap: () => navigate('speed-add') },
+          { icon: 'delete', label: 'remove', disabled: !shortcuts.length, onTap: () => navigate('speed-remove') },
+        ] : [
+          {
+            icon: ph('voicemail', 30),
+            label: 'voicemail',
+            disabled: !digits(voicemail),
+            onTap: () => navigate(route('call', voicemail)),
+          },
+          { icon: 'keypad', label: 'keypad', onTap: () => navigate('keypad', { sheet: true }) },
           { icon: PEOPLE_GLYPHS.person, label: 'people', onTap: () => navigate('pick') },
           { icon: 'search', label: 'search', onTap: () => navigate('search') },
         ]}
         menu={[
-          { label: 'delete all', onTap: () => setConfirming(true), disabled: calls.length === 0 },
+          ...(tab === 0 ? [{ label: 'delete all', onTap: () => setConfirming(true), disabled: calls.length === 0 }] : []),
           { label: 'call settings', onTap: () => navigate('settings') },
         ]}
       />
@@ -160,15 +198,25 @@ export function PhoneSearchPage() {
   )
 }
 
-// The app bar's people button: choose someone, then call from their contact card.
-export function PickPage() {
+export function PickPage({ mode = 'view' }: { mode?: 'view' | 'add' | 'remove' }) {
   const contacts = useStore(contactsStore)
-  const { navigate } = useNavigation()
+  const saved = useStore(speedDialStore)
+  const { navigate, back } = useNavigation()
+  const choices = mode === 'view' ? contacts : contacts.filter(
+    (c) => (c.mobile || c.work) && saved.includes(c.id) === (mode === 'remove'),
+  )
+  function pick(contact: Contact) {
+    if (mode === 'view') return navigate(route('contact', contact.id))
+    speedDialStore.set((ids) => mode === 'add' ? [...ids, contact.id] : ids.filter((id) => id !== contact.id))
+    back()
+  }
   return (
     <div className="app-page phone-page">
-      <div className="people-small-title">choose a contact</div>
+      <div className="people-small-title">
+        {mode === 'view' ? 'choose a contact' : mode === 'add' ? 'add to speed dial' : 'remove from speed dial'}
+      </div>
       <div className="people-scroll">
-        <ContactList contacts={contacts} onPick={(c) => navigate(route('contact', c.id))} />
+        {choices.length ? <ContactList contacts={choices} onPick={pick} /> : <Paragraph subtle>No contacts available.</Paragraph>}
       </div>
     </div>
   )

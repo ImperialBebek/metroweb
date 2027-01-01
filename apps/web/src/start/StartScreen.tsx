@@ -35,6 +35,8 @@ const FLICK_VELOCITY = 0.45 // px per ms
 const FEATHER_Y_MAX = 145
 const FEATHER_X_MAX = 120
 const SOURCE_EXTRA_DELAY = 150
+// TileClickedNavigateAway / ApplicationClickedNavigateAway (Decoded 8.1).
+const CLICKED_DELAY_81 = 350
 
 interface Target {
   el: HTMLElement
@@ -105,9 +107,9 @@ export function StartScreen({
   }, [pane, onPaneChange])
   const feathered = useRef<{ pane: 0 | 1; targets: Target[]; animations: Animation[] } | null>(null)
 
-  const targets = (source?: HTMLElement): Target[] => {
+  const targets = (source?: HTMLElement, targetPane = pane): Target[] => {
     const screen = root.current?.getBoundingClientRect()
-    const container = paneElement()
+    const container = targetPane === 0 ? tilesPane.current : listPane.current
     if (!screen || !container) return []
     const scale = screen.width / SCREEN_WIDTH
     const height = screen.height / scale
@@ -125,12 +127,14 @@ export function StartScreen({
       // app list bottom-to-top. In 8.0 tiles turn around TileCenterPointPercent
       // (-0.3 = -144px) and the app list around ApplicationCenterPointPercent
       // (0); 8.1's turns bring their own hinge (START_TURNSTILE_81).
-      const delay = pane === 0 ? (1 - yNorm) * FEATHER_Y_MAX + (1 - xNorm) * FEATHER_X_MAX : (1 - yNorm) * FEATHER_Y_MAX
-      const hingeX = getNativeMotionVersion() === '8.1' ? undefined : pane === 0 ? -SCREEN_WIDTH * 0.3 : 0
+      const delay = (1 - yNorm) * FEATHER_Y_MAX + (targetPane === 0 ? (1 - xNorm) * FEATHER_X_MAX : 0)
+      const hingeX = getNativeMotionVersion() === '8.1' ? undefined : targetPane === 0 ? -SCREEN_WIDTH * 0.3 : 0
       found.push({ el, place: { x, y, screen: { width: SCREEN_WIDTH, height }, hingeX }, outDelay: delay, inDelay: delay })
     })
     if (source) {
-      const last = Math.max(0, ...found.filter((t) => t.el !== source).map((t) => t.outDelay)) + SOURCE_EXTRA_DELAY
+      const last = getNativeMotionVersion() === '8.1'
+        ? CLICKED_DELAY_81
+        : Math.max(0, ...found.filter((t) => t.el !== source).map((t) => t.outDelay)) + SOURCE_EXTRA_DELAY
       for (const t of found) if (t.el === source) t.outDelay = last
     }
     return found
@@ -149,13 +153,45 @@ export function StartScreen({
     featherIn: async () => {
       const previous = feathered.current
       feathered.current = null
-      if (!previous) return
-      // After showTiles() the elements that left are no longer on screen.
-      const list = previous.pane === pane ? previous.targets : targets()
-      const animations = list.map((t) => turnstileFeather(t.el, 'backwardIn', t.place, t.inDelay, startTurnstile()))
+      if (!previous || prefersReducedMotion()) {
+        previous?.animations.forEach((a) => a.cancel())
+        setInstant(false)
+        return
+      }
+      // Measure the adjacent pane at rest, even after launching from the app list.
       previous.animations.forEach((a) => a.cancel())
+      const list = previous.pane === pane ? previous.targets : targets()
+      const native81 = getNativeMotionVersion() === '8.1'
+      // The adjacent app list briefly swings into view behind the tiles.
+      const adjacent = native81 && pane === 0 ? listPane.current : null
+      const scroll = adjacent?.scrollTop ?? 0
+      if (adjacent) {
+        adjacent.style.overflow = 'visible'
+        adjacent.style.zIndex = '-1'
+        adjacent.style.top = `-${scroll}px`
+      }
+      const rows = adjacent ? targets(undefined, 1) : []
+      const returning = [...list, ...rows]
+      const animations = returning.map((t) => turnstileFeather(t.el, 'backwardIn', t.place, t.inDelay, startTurnstile()))
+      if (native81) {
+        // NavigateToBackTile / NavigateToBack use a separate, uneased opacity clock.
+        for (const { el, inDelay } of returning) {
+          const tile = tilesPane.current?.contains(el)
+          animations.push(el.animate([{ opacity: 0 }, { opacity: 1 }], {
+            delay: inDelay + (tile ? 10 : 30),
+            duration: tile ? 0 : 120,
+            fill: 'both',
+          }))
+        }
+      }
       await Promise.all(animations.map((a) => a.finished.catch(() => {})))
       animations.forEach((a) => a.cancel())
+      if (adjacent) {
+        adjacent.style.removeProperty('overflow')
+        adjacent.style.removeProperty('z-index')
+        adjacent.style.removeProperty('top')
+        adjacent.scrollTop = scroll
+      }
       setInstant(false)
     },
     showTiles: () => {

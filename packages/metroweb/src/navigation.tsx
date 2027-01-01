@@ -11,12 +11,12 @@ import {
   type Ref,
 } from 'react'
 import { prefersReducedMotion, turnstile, type TurnstileMode } from './motion.ts'
-import { featherPage, type FeatherOptions } from './pageMotion.ts'
+import { featherPage, movePageBar, type FeatherOptions } from './pageMotion.ts'
 
 export type BackHandler = () => boolean
 
 interface Navigation {
-  navigate: (route: string) => void
+  navigate: (route: string, options?: { sheet?: boolean }) => void
   back: () => void
   // Lets an open popup (like a full-mode picker) consume the hardware back button.
   registerBackHandler: (handler: BackHandler) => () => void
@@ -40,6 +40,7 @@ export function useNavigation(): Navigation {
 interface Entry {
   id: number
   route: string
+  sheet?: boolean
   // The continuum label on the page below that this page was opened from.
   from?: HTMLElement | null
 }
@@ -108,6 +109,20 @@ export function PageStack({
       let animations: Animation[]
       if (transition === 'feather') {
         animations = featherPage(el, container.current, mode, options)
+        // A sheet slides across the inert previous page. Only its bar moves.
+        const below = el.previousElementSibling
+        if (below instanceof HTMLElement && el.hasAttribute('data-overlay-sheet') &&
+            (mode === 'forwardIn' || mode === 'backwardOut')) {
+          below.style.visibility = 'inherit'
+          const bars = movePageBar(below, mode === 'forwardIn')
+          animations.push(...bars)
+          return Promise.all(animations.map((a) => a.finished.catch(() => {}))).then(() => {
+            // On Back leave the sheet offscreen until React unmounts it.
+            below.style.removeProperty('visibility')
+            const cleanup = mode === 'backwardOut' ? bars : animations
+            cleanup.forEach((a) => a.cancel())
+          })
+        }
       } else {
         el.getAnimations().forEach((a) => a.cancel())
         animations = [turnstile(el, mode)]
@@ -131,10 +146,16 @@ export function PageStack({
   }, [stack, animate])
 
   const navigate = useCallback(
-    (route: string) => {
+    (route: string, options?: { sheet?: boolean }) => {
       if (busy.current) return
       busy.current = true
       const top = stackRef.current[stackRef.current.length - 1]
+      if (options?.sheet && transition === 'feather') {
+        const entry = { id: nextId.current++, route, sheet: true }
+        pendingIn.current = { id: entry.id, mode: 'forwardIn' }
+        setStack((s) => [...s, entry])
+        return
+      }
       const source = transition === 'feather' ? tappedIn(pageIn(container.current, top.id), pressed.current) : null
       const label = source?.querySelector<HTMLElement>('[data-continuum]') ?? null
       animate(top.id, 'forwardOut', { source, label }).then(() => {
@@ -169,7 +190,8 @@ export function PageStack({
     const top = current[current.length - 1]
     const below = current[current.length - 2]
     animate(top.id, 'backwardOut', { continuumTarget: Boolean(top.from) }).then(() => {
-      pendingIn.current = { id: below.id, mode: 'backwardIn', options: { label: top.from } }
+      if (top.sheet) busy.current = false
+      else pendingIn.current = { id: below.id, mode: 'backwardIn', options: { label: top.from } }
       setStack((s) => s.slice(0, -1))
     })
   }, [animate, leave])
@@ -213,6 +235,7 @@ export function PageStack({
               key={entry.id}
               className="page-host"
               data-page-id={entry.id}
+              data-overlay-sheet={entry.sheet || undefined}
               data-active={isTop}
               inert={!isTop}
               aria-hidden={!isTop}

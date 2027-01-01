@@ -66,6 +66,8 @@ Use `formatTimeOfDay` and `formatShortDate` from `metroweb` for times and short 
 
 As whole strings, the phone's tables have "yesterday" only in lower case (`ContactsRes`, `SPWUiRes`). "Today" and "Tomorrow" come in both cases in `CalendarRes` and capitalised in `OnmUiRes`; which one each screen shows isn't known. **Decoded.**
 
+Phone history (Estimated from the 8.1 WVGA emulator) uses a compact second line such as ?Outgoing, Mobile, Fri 2:58p?. Keep the carrier name in mixed case. Use the short weekday for the last seven calendar days and a short date for older calls (cutoff Estimated). History search uses the same rows.
+
 ## Accessible names
 
 `aria-label` text is spoken, not shown, so it follows a different rule:

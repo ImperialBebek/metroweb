@@ -75,7 +75,7 @@ function JumpList({ available, onPick }: { available: Set<string>; onPick: (lett
 }
 
 // Alphabetical contact list grouped under accent letter tiles. Lives inside a
-// .pivot-item or .people-scroll, which is what the jump list scrolls.
+// .pivot-item, .pano-content or .people-scroll, which is what the jump list scrolls.
 export function ContactList({
   contacts,
   onPick,

@@ -187,7 +187,7 @@ export function Pivot({ title, items, selected: controlled, onSelectedChange }: 
   const onHeaderTap = (index: number) => {
     if (snap || drag.current?.axis === 'x' || index === selected) return
     // The phone always animates forward to a tapped header.
-    if (index === next) {
+    if (index === next && !prefersReducedMotion()) {
       setDx(-1)
       requestAnimationFrame(() => startSnap(1))
     } else {
@@ -201,6 +201,10 @@ export function Pivot({ title, items, selected: controlled, onSelectedChange }: 
     if (!direction || !canSwipe) return
     e.preventDefault()
     if (snap || drag.current) return
+    if (prefersReducedMotion()) {
+      finishSnap(direction)
+      return
+    }
     setDx(-direction)
     requestAnimationFrame(() => startSnap(direction))
   }

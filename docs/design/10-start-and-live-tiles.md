@@ -53,7 +53,7 @@ Each app's tile template comes from the `PrimaryToken` in its manifest (**Decode
 
 Intervals are **Estimated**. Each tile picks a random delay in its range (the shell's `GetRandomAnimationDelay`, a **Decoded** name), so tiles never move in step.
 
-Counts: messaging shows unread threads and phone shows missed calls, both from app data; Outlook (5) and Store (3) are fixed.
+Messaging counts unread threads, Phone counts missed calls and Outlook counts unread inbox messages. Outlook starts with five unread sample messages (**Estimated**). Reading a message or marking it unread updates the local mailbox and the tile together. Drafts, sent and deleted messages never count. A zero count hides the badge. Store still shows a fixed count of three.
 
 A tile's accessible name is its title plus what it says: its count ("phone, 1 missed"; "messaging, 2 new"), Calendar's next appointment, or the next alarm. The wording is the project's own (**Estimated**). Tests and scripts find tiles by `data-app`, which doesn't change.
 

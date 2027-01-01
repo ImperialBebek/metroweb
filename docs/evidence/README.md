@@ -8,6 +8,7 @@ The raw material behind the [design docs](../design/README.md): files decoded fr
 
 | Path | What it is | Used for |
 |---|---|---|
+| [`footage/tools/wp81.ps1`](footage/tools/wp81.ps1) | Local Hyper-V input and timestamped guest frames for WP81 WVGA | [Transition audit and recording instructions](footage/wp81-transition-audit.md) |
 | [`uix/tools/consts.py`](uix/tools/consts.py) | Finds and dumps a UIX resource's constant table: `python3 consts.py <resource file>` | Producing `private/uix/*_consts.txt` |
 | [`uix/tools/anims.py`](uix/tools/anims.py) | Walks `ShellControls` animation bytecode and prints `anims_shell.txt`. It reads its inputs from `/tmp/wp8-uix/`; copy the `private/uix/*.txt` files there first | Producing `private/uix/anims_shell.txt` |
 | [`uix/tools/uib.py`](uix/tools/uib.py) | Reader for compiled UIX markup (UIB) of both 8.0 and 8.1: data tables, class defaults, constants, compact asset tables and animation keyframes. `python3 uib.py anims <_DATATABLE.UIB> <file.UIX>` prints a file's animations, `dis` disassembles them. Needs `intrinsics80.txt` / `intrinsics81.txt`, which it looks for next to itself, in `private/uix/wp81/` or in `$UIB_INTRINSICS` | Every 8.1 UIX dump, and the 8.0 continuum, panorama, cell flip and tray values |
