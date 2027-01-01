@@ -266,15 +266,15 @@ export function dropOut(element: HTMLElement): Animation[] {
   ]
 }
 
-// Vertical sheet transition used by the Phone dialer keypad (400ms up, 270ms down).
+// Fitted to the 8.1 WVGA keypad. The outgoing sheet accelerates offscreen.
 export function slideSheet(element: HTMLElement, direction: 'in' | 'out'): Animation {
   const frames =
     direction === 'in'
       ? [{ transform: 'translateY(100%)' }, { transform: 'translateY(0%)' }]
       : [{ transform: 'translateY(0%)' }, { transform: 'translateY(100%)' }]
   return element.animate(frames, {
-    duration: direction === 'in' ? 400 : 270,
-    easing: EXPO_OUT_6,
+    duration: direction === 'in' ? 400 : 300,
+    easing: direction === 'in' ? EXPO_OUT_5 : EXPO_IN_5,
     fill: 'both',
   })
 }

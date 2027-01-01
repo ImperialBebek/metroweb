@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AppBar, Paragraph, Pivot, SettingsPage, TextBox, useNavigation } from 'metroweb'
+import { AppBar, Panorama, Paragraph, SettingsPage, TextBox, useNavigation } from 'metroweb'
 import { contactsStore, digits, type Contact, type ContactGroup } from '../../data/contacts'
 import { useStore } from '../../data/persist'
 import { ContactList, ContactRow } from './ContactList'
@@ -103,13 +103,13 @@ export function PeopleHub() {
   const contacts = useStore(contactsStore)
   const { navigate } = useNavigation()
   return (
-    <div className="app-page people-page">
-      <Pivot
+    <div className="app-page people-page" data-native-leave>
+      <Panorama
         title="people"
-        items={[
+        sections={[
           {
             key: 'all',
-            header: 'all',
+            header: 'contacts',
             content: <ContactList contacts={contacts} favorites onPick={(c) => navigate(route('contact', c.id))} />,
           },
           { key: 'new', header: "what's new", content: <WhatsNew contacts={contacts} /> },

@@ -8,6 +8,7 @@ import { CalendarApp } from './calendar/CalendarApp'
 import { PeopleApp } from './people/PeopleApp'
 import { PhoneApp } from './phone/PhoneApp'
 import { MessagingApp } from './messaging/MessagingApp'
+import { OutlookApp } from './outlook/OutlookApp'
 import { MusicApp } from './music/MusicApp'
 import type { AppProps } from './types'
 
@@ -22,5 +23,6 @@ export const APP_COMPONENTS: Partial<Record<string, ComponentType<AppProps>>> = 
   people: PeopleApp,
   phone: PhoneApp,
   messaging: MessagingApp,
+  outlook: OutlookApp,
   music: MusicApp,
 }

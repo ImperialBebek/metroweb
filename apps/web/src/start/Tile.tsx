@@ -6,6 +6,7 @@ import { formatTime, eventsStore, upcomingEvents, type CalendarEvent } from '../
 import { callsStore, missedCallCount } from '../data/calls'
 import { contactsStore, initials } from '../data/contacts'
 import { threadsStore, unreadThreadCount } from '../data/messages'
+import { folderOf, mailStore } from '../data/mail'
 import { ALBUM_BY_ID, ARTIST_BY_ID } from '../data/music'
 import { latestNotes, noteSnippet, noteTitle, notesStore } from '../data/notes'
 import { useStore } from '../data/persist'
@@ -277,9 +278,11 @@ function useLiveLine(app: AppDef, size: TileSize, count: number | undefined): st
 
 // Counts on iconic tiles that come from app data.
 function useBadge(id: string): number | undefined {
+  const mail = useStore(mailStore)
   const threads = useStore(threadsStore)
   const calls = useStore(callsStore)
   if (id === 'messaging') return unreadThreadCount(threads)
+  if (id === 'outlook') return mail.filter((message) => folderOf(message) === 'inbox' && message.unread).length
   if (id === 'phone') return missedCallCount(calls)
   return undefined
 }

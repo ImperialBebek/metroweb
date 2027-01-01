@@ -6,6 +6,10 @@
 
 The phone has one way in (Start) and one way back (the Back key). Every app is a stack of pages. There are no tabs, hamburger menus or close buttons.
 
+Outlook (**Estimated**) keeps all, unread and flagged in one inbox pivot. Opening an inbox message marks it read. Back preserves the selected view and scroll position. When a row disappears, focus goes to the next row, the preceding row at the end, or the selected header for an empty list. Mark unread, delete and restore return to the list. Restore returns mail to its original folder.
+
+Folders and People selection use full-screen pickers. Search keeps its query while reading a result and matches names, addresses, subjects and bodies in the selected folder. Drafts open in the composer. Back after edits offers save, discard and cancel. Discard preserves a previously saved draft. Start and reload save pending edits locally. Send moves the message to sent on this device without delivering email.
+
 ## The parts
 
 | Part | What it is |
@@ -65,8 +69,12 @@ Pages describe themselves to the shell with a few attributes and hooks. Follow t
 | `data-feather` | Each row or block that should turn on its own: list items, paragraphs, the pivot title, the header strip. `ToggleSwitch` and `ListPicker` mark themselves. | Feathers in and out when the page arrives or leaves ([turnstile feather](07-motion.md#turnstile-feather)). Only the outermost one counts. |
 | `data-continuum` | The label inside a tappable `data-feather` row that should carry over to the next page (a name, a title) | Drops away from the row going forward and flies back going back ([continuum](07-motion.md#continuum)) |
 | `data-continuum-target` | The next page's title | Rises into place when the page was opened from a `data-continuum` label. `Pivot` and `SettingsPage` already mark their titles. |
-| `data-intro="<px>"` | Panorama layers | Turns the page's entrance into the [hub intro](07-motion.md#hub-intro). `Panorama` sets it. |
-| `data-sheet` | A full-page sheet, like the dialer keypad | Slides up instead of turning |
+| `data-intro="<px>"` or `data-intro="content"` | Panorama layers | Turns the page's entrance into the [hub intro](07-motion.md#hub-intro). `Panorama` sets it. |
+| `data-page-turn` | A page that should turn as one unit even when its children carry `data-feather` | Uses native whole-page timing. A hub intro takes precedence on forward entry. |
+| `data-native-leave` | People hub | Fades around the selected name and turns as one on app exit (Estimated, 8.1) |
+| `data-card-motion` | Contact card | Title descends on entry and drops with the profile on Back (Estimated, 8.1) |
+| `data-turn-back` | SMS opened from a contact | Returns with a whole-page turn (Estimated, 8.1) |
+| `data-sheet` | A full-page sheet, like the dialer keypad | Slides up instead of turning. Open with `navigate(route, { sheet: true })` on a feathered stack to keep the previous page stationary and inert under the slide in both directions (Estimated from 8.1 WVGA) |
 | `data-drop-out` | A page's root, like Messaging's conversation | Going back, its children (except the continuum title) [drop away](07-motion.md#dropping-away) instead of feathering |
 
 ### Pressables

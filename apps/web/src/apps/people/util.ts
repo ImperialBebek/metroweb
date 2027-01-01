@@ -79,7 +79,7 @@ export function whenLabel(time: number, now = Date.now()): string {
 
 // Scrolls the nearest list container so `el` sits at its top.
 export function scrollToTop(el: HTMLElement) {
-  const container = el.closest<HTMLElement>('.pivot-item, .people-scroll')
+  const container = el.closest<HTMLElement>('.pivot-item, .pano-content, .people-scroll')
   if (!container) return
   let top = 0
   let node: HTMLElement | null = el

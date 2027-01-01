@@ -53,7 +53,7 @@ export const APPS: AppDef[] = [
     title: 'OneNote',
     live: { kind: 'flip', back: { title: 'Shopping list', lines: ['milk, eggs, bread', 'coffee beans'] } },
   },
-  { id: 'outlook', glyph: 'email', title: 'Outlook', live: { kind: 'iconic', count: 5 } },
+  { id: 'outlook', glyph: 'email', title: 'Outlook', live: { kind: 'iconic' } },
   { id: 'people', glyph: 'people', title: 'people', live: { kind: 'people' } },
   { id: 'phone', glyph: 'phone', title: 'phone', live: { kind: 'iconic' } },
   {

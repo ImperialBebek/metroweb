@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { EXPO_OUT_6, prefersReducedMotion } from '../motion.ts'
+import { prefersReducedMotion } from '../motion.ts'
 import { motionMs } from '../motionSpeed.ts'
 
 export interface PanoramaSection {
@@ -15,12 +15,15 @@ const LOCK_DISTANCE = 14
 const COMMIT_FRACTION = 0.2
 const FLICK_VELOCITY = 0.45 // px per ms
 const SNAP_MS = 450
-// The title and background move slower than the sections (parallax).
-const TITLE_TRAVEL = 0.5 // of the title's width, over all sections
+// Estimated from WP81 WVGA People. The title follows the finger gently,
+// then travels through the screen edge when the sections wrap.
+const TITLE_DRAG = 0.075
+const TITLE_STEP = 47
+const TITLE_WRAP_MS = 850
 const BACKGROUND_TRAVEL = 160 // px
 // Panorama*IntroSlideInXOffset, fitted to WP8 Games hub footage: the title
 // travels ~1.33x the sections and the background ~0.85x.
-const INTRO_OFFSET = { background: 1040, title: 1640, content: 1240 }
+const INTRO_OFFSET = { background: 1040, title: 1640 }
 
 const mod = (n: number, m: number) => ((n % m) + m) % m
 
@@ -36,6 +39,7 @@ interface Drag {
   startX: number
   startY: number
   startOffset: number
+  startTitle: number
   scale: number
   axis: 'none' | 'x' | 'y'
   lastX: number
@@ -58,12 +62,13 @@ export function Panorama({
   const total = count * SECTION_WIDTH
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState(0)
-  const [settling, setSettling] = useState(false)
+  const [titleOffset, setTitleOffset] = useState(0)
+  const titleOffsetRef = useRef(0)
   const offsetRef = useRef(0)
   const frame = useRef(0)
   const drag = useRef<Drag | null>(null)
   const titleRef = useRef<HTMLDivElement>(null)
-  const [titleWidth, setTitleWidth] = useState(0)
+  const [titleBox, setTitleBox] = useState({ width: 0, left: 0 })
   const headers = useRef<(HTMLHeadingElement | null)[]>([])
   const focusHeader = useRef(false)
 
@@ -74,37 +79,61 @@ export function Panorama({
   }, [selected])
 
   useLayoutEffect(() => {
-    const measure = () => setTitleWidth(titleRef.current?.offsetWidth ?? 0)
+    const measure = () => {
+      const el = titleRef.current
+      if (el) setTitleBox({ width: el.offsetWidth, left: el.offsetLeft })
+    }
     measure()
     document.fonts?.ready.then(measure)
   }, [title])
 
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
-  const move = (value: number) => {
+  // Keep both positions unwrapped until the snap finishes. A drag can
+  // interrupt either layer without losing which side of the seam it is on.
+  const cycle = SCREEN_WIDTH + titleBox.width
+  const titleTravel = titleBox.width > SCREEN_WIDTH
+    ? titleBox.width / 2
+    : Math.min(titleBox.width / 2, TITLE_STEP * (count - 1))
+  const titleAt = (index: number) =>
+    Math.floor(index / count) * cycle + mod(index, count) * titleTravel / Math.max(1, count - 1)
+
+  const move = (value: number, titleValue: number) => {
     offsetRef.current = value
     setOffset(value)
+    titleOffsetRef.current = titleValue
+    setTitleOffset(titleValue)
   }
 
   const snapTo = (target: number) => {
     cancelAnimationFrame(frame.current)
-    setSelected(mod(Math.round(target / SECTION_WIDTH), count))
+    const index = Math.round(target / SECTION_WIDTH)
+    const next = mod(index, count)
+    setSelected(next)
     const from = offsetRef.current
-    if (prefersReducedMotion() || from === target) {
-      move(mod(target, total))
+    const titleFrom = titleOffsetRef.current
+    const titleTo = titleAt(index)
+    const finish = () => {
+      frame.current = 0
+      move(next * SECTION_WIDTH, titleAt(next))
+    }
+    if (prefersReducedMotion() || (from === target && titleFrom === titleTo)) {
+      finish()
       return
     }
-    setSettling(true)
     const start = performance.now()
     const duration = motionMs(SNAP_MS)
+    const titleDuration = Math.abs(titleTo - titleFrom) > cycle / 2 ? motionMs(TITLE_WRAP_MS) : duration
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration)
-      if (t < 1) {
-        move(from + (target - from) * expoOut(t))
+      const elapsed = Math.max(0, now - start)
+      if (elapsed < titleDuration) {
+        move(
+          from + (target - from) * expoOut(Math.min(1, elapsed / duration)),
+          titleFrom + (titleTo - titleFrom) * expoOut(elapsed / titleDuration),
+        )
         frame.current = requestAnimationFrame(step)
       } else {
-        move(mod(target, total))
-        setSettling(false)
+        finish()
       }
     }
     frame.current = requestAnimationFrame(step)
@@ -116,8 +145,6 @@ export function Panorama({
       // Catch a settling panorama where it is.
       cancelAnimationFrame(frame.current)
       frame.current = 0
-      move(mod(offsetRef.current, total))
-      setSettling(false)
     }
     const el = e.currentTarget
     drag.current = {
@@ -125,6 +152,7 @@ export function Panorama({
       startX: e.clientX,
       startY: e.clientY,
       startOffset: offsetRef.current,
+      startTitle: titleOffsetRef.current,
       scale: el.getBoundingClientRect().width / el.offsetWidth || 1,
       axis: 'none',
       lastX: e.clientX,
@@ -151,7 +179,8 @@ export function Panorama({
     if (dt > 0) d.velocity = (e.clientX - d.lastX) / d.scale / dt
     d.lastX = e.clientX
     d.lastT = e.timeStamp
-    move(d.startOffset - Math.max(-SECTION_WIDTH, Math.min(SECTION_WIDTH, mx)))
+    const dx = Math.max(-SECTION_WIDTH, Math.min(SECTION_WIDTH, mx))
+    move(d.startOffset - dx, d.startTitle - dx * TITLE_DRAG)
   }
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -159,7 +188,7 @@ export function Panorama({
     if (!d || d.pointerId !== e.pointerId) return
     drag.current = null
     if (d.axis !== 'x') {
-      if (offsetRef.current % SECTION_WIDTH !== 0) snapTo(Math.round(offsetRef.current / SECTION_WIDTH) * SECTION_WIDTH)
+      snapTo(Math.round(offsetRef.current / SECTION_WIDTH) * SECTION_WIDTH)
       return
     }
     const moved = d.startOffset - offsetRef.current
@@ -181,13 +210,12 @@ export function Panorama({
     snapTo((Math.round(offsetRef.current / SECTION_WIDTH) + step) * SECTION_WIDTH)
   }
 
-  // While settling, the title and background glide (with a CSS transition)
-  // straight to the target section's position, so wrapping from the last
-  // section back to the first slides them back rather than jumping.
+  // Reposition the single title only when it has completely left the frame.
+  const rightEdge = SCREEN_WIDTH - titleBox.left
+  const titleX = rightEdge - mod(rightEdge + titleOffset, cycle)
   const lastStart = (count - 1) * SECTION_WIDTH
-  const progressOffset = settling ? selected * SECTION_WIDTH : Math.min(Math.max(offset, 0), lastStart)
-  const progress = lastStart ? progressOffset / lastStart : 0
-  const layerTransition = settling ? `transform ${SNAP_MS + 150}ms ${EXPO_OUT_6}` : 'none'
+  const phase = mod(offset, total)
+  const progress = phase > lastStart ? (total - phase) / SECTION_WIDTH : phase / (lastStart || 1)
 
   return (
     <div
@@ -206,7 +234,6 @@ export function Panorama({
             width: SCREEN_WIDTH + BACKGROUND_TRAVEL,
             backgroundImage: `url(${background})`,
             transform: `translateX(${-progress * BACKGROUND_TRAVEL}px)`,
-            transition: layerTransition,
           }}
         >
           <div className="pano-dim" />
@@ -216,7 +243,7 @@ export function Panorama({
         className="pano-title"
         ref={titleRef}
         data-intro={INTRO_OFFSET.title}
-        style={{ transform: `translateX(${-progress * titleWidth * TITLE_TRAVEL}px)`, transition: layerTransition }}
+        style={{ transform: `translateX(${titleX}px)` }}
       >
         {/* The layer carries the parallax transform; the text inside feathers. */}
         <span data-feather>{title}</span>
@@ -229,7 +256,7 @@ export function Panorama({
           <section
             key={section.key}
             className="pano-section"
-            data-intro={INTRO_OFFSET.content}
+            data-intro="content"
             style={{ transform: `translateX(${left}px)`, visibility: near ? undefined : 'hidden' }}
             inert={i !== selected}
             aria-hidden={i !== selected}

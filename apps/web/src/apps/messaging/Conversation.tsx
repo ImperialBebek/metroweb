@@ -170,7 +170,7 @@ export function Conversation({ threadId: id, number, autoFocus }: { threadId?: s
   }
 
   return (
-    <div className="app-page" data-drop-out>
+    <div className="app-page" data-drop-out data-turn-back={number ? true : undefined}>
       <div className="messaging-title" data-feather data-continuum-target>
         {to ? threadName(contacts, to) : ''}
       </div>

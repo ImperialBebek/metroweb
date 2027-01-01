@@ -12,6 +12,10 @@ export function PhoneApp({ onExit, handle }: AppProps) {
         return <HistoryPage />
       case 'keypad':
         return <KeypadPage />
+      case 'speed-add':
+        return <PickPage mode="add" />
+      case 'speed-remove':
+        return <PickPage mode="remove" />
       case 'pick':
         return <PickPage />
       case 'search':

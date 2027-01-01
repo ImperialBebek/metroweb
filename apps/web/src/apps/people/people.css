@@ -1,8 +1,13 @@
 /* People: hub, contact card, edit page, and pieces Phone reuses. */
 
+.people-page > .pano,
 .people-page > .pivot {
   flex: 1;
   min-height: 0;
+}
+
+.people-page .pano-content {
+  position: relative;
 }
 
 .people-pic {

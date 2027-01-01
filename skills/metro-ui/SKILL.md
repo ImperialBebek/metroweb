@@ -51,7 +51,7 @@ Done when `npm run dev` shows the first page inside the frame.
    | Anything else pressable | A `<button>` with `useTilt`, as in [Pressables](#pressables) |
    | An icon | `PhIcon` |
 
-3. Navigate with `useNavigation()`: `navigate(route)` from an `onTap`, and `back()` after a save or a delete. Pages under the top one stay mounted, so Back returns to a page as it was left.
+3. Navigate with `useNavigation()`: `navigate(route)` from an `onTap`, and `back()` after a save or a delete. For a full-page sheet on a feathered stack, put `data-sheet` on the opaque root and open it with `navigate(route, { sheet: true })`. Pages under the top one stay mounted, so Back returns to a page as it was left.
 4. Give Back everything the page opens, as in [Back](#back).
 5. Write the text by [Writing](#writing).
 6. Run the [check](#check).

@@ -150,7 +150,7 @@ export function ContactCardPage({ id }: { id: string }) {
   )
 
   return (
-    <div className="app-page people-page">
+    <div className="app-page people-page" data-card-motion>
       <Pivot
         title={nameOf(contact)}
         items={[

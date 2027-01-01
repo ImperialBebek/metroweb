@@ -25,6 +25,8 @@ The shared building blocks. Each entry gives what it is, its metrics and states,
 
 ## Pivot
 
+Outlook (**Estimated**) uses an inbox pivot and single-page pivots for drafts, sent and deleted. Its composer uses a six-row multiline text box. The save draft prompt is an app-specific exception to the standard two-button layout. It shows save, discard and cancel in three equal columns.
+
 A set of pages under one title, switched by swiping or tapping the headers. The headers form an endless strip: the selected header sits at the left, the rest follow, and they wrap.
 
 ![Settings pivot, dark](assets/screenshots/settings-pivot.png) ![Settings pivot, light](assets/screenshots/settings-pivot-light.png)
@@ -47,6 +49,12 @@ Behaviour:
 - The headers are a `tablist` labelled by the title; each item's header is its `tab` and the item its `tabpanel`. The copies of headers at either end of the strip are `aria-hidden`. Only the selected tab is in the tab order; the left and right arrows move one item, animating as a swipe does, and focus follows.
 - The title and header strip are `data-feather`; the title is the page's `data-continuum-target`.
 
+### Phone history
+
+Estimated from the running 8.1 SDK WVGA emulator at 480 × 800. The carrier name keeps its casing above the history and speed dial headers. The contact button has a foreground ring about 37 px across, centered near x = 436. The 72 px bar shows voicemail, keypad, contacts and search in that order. The icons use Phosphor.
+
+Only history was visible. Speed dial behavior is Estimated. Add and remove open a contact picker. The phone stores contact IDs locally and calls the current mobile number, falling back to work. Voicemail uses the number saved in call settings and opens the simulated call screen.
+
 ## Single-page pivot
 
 `SettingsPage` is a Settings sub-page: the same title and header layout as the pivot, with one item and no swiping. The header is the page's `data-continuum-target`. The title defaults to `settings`, which CSS shows in capitals.
@@ -67,13 +75,13 @@ A hub: one wide canvas wider than the screen, with a big title and an optional b
 | Title | Light 133.333, 14 px in, 22 px above the top of the page area | Estimated; the native `PanoramaTitleFontSize` is 128 pt (170.667 px) |
 | Section header | SemiLight 53.333, 12 px in, 18 px above the content | Estimated; the native `PanoramaGroupHeaderFontSize` is 50 pt (66.667 px), and `PanoramaItemHeaderFontSize` says 66 (see [open questions](14-evidence.md#open-questions)) |
 | Background | 640 px wide (480 + 160 of travel), dimmed by the background colour at 55% | Estimated |
-| Parallax | Title travels half its width across all sections; background travels 160 px | Estimated |
+| Parallax | Title follows 7.5% of horizontal drag. At rest it shifts 47 px per section, capped at half its width across all sections. Titles wider than the screen retain half-width travel. Background travels 160 px | Estimated from 8.1 WVGA People for short titles. Long titles and background Estimated |
 
 Behaviour:
 
 - Locks after 14 px; commits past 20% of a section or at 0.45 px/ms; snaps in 450 ms.
 - A touch during the snap catches the panorama where it is.
-- When wrapping from the last section to the first, the title and background glide back rather than jump.
+- Across the wrap, the title keeps moving with the swipe. From contacts to the preceding section it exits right and reappears on the left. The reverse swipe carries it off the left edge and back from the right. The background glides between its end positions. See [motion](07-motion.md#other-motion).
 - Opens with the [hub intro](07-motion.md#hub-intro).
 - Only the selected section is focusable; the others are `inert`. Its header is in the tab order, and the left and right arrows anywhere in the panorama move one section and focus the new header (`aria-keyshortcuts` says so). Arrows inside text boxes, sliders, spin buttons, list boxes and tabs are left alone.
 
@@ -86,7 +94,7 @@ Both pan sideways under one title, but they do different jobs.
 | Use it for | One kind of thing seen in different ways: filtered (all, unread), grouped (artists, albums, songs), or views of one item (a contact's profile and history) | A hub: several sources gathered in one place, as the front door to an app (collection, history, new) |
 | Items | As many as the views need. Each fills the screen, so a pivot holds more and is the more efficient of the two | Four sections at most |
 | Background | The page background | One solid colour, or one picture behind the whole panorama |
-| In the recreation | Settings, Messaging, People, Calendar, OneNote, Music lists | Music+Videos, Photos |
+| In the recreation | Settings, Messaging, contact cards, Calendar, OneNote, Music lists | Music+Videos, Photos, People (Estimated from 8.1 WVGA) |
 
 Rules:
 

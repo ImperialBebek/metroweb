@@ -21,7 +21,7 @@ const NAMES = `
   battery-full battery-medium bell voicemail arrow-up-right arrow-down-left
   caret-left check:bold
   skip-back skip-forward shuffle repeat repeat-once speaker-simple-high
-  speaker-simple-x vinyl-record
+  speaker-simple-x vinyl-record flag flag:regular folder arrow-bend-up-left arrow-u-up-left
 `.split(/\s+/).filter(Boolean)
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
